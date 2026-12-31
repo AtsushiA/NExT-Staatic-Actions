@@ -118,6 +118,7 @@ Actionsページの全タブのフィールドは常にフォームに出力し�
 | [1.7.0](https://github.com/AtsushiA/NExT-Staatic-Actions/releases/tag/1.7.0) | Actions → 詳細設定タブに、編集者ロールへのスケジュール公開アクセスをON/OFFするチェックボックスを追加 |
 | [1.8.0](https://github.com/AtsushiA/NExT-Staatic-Actions/releases/tag/1.8.0) | セキュリティ・実装レビューで発見した不具合を修正：`uninstall.php` がカスタムcapability `next_staatic_actions_manage_schedule` をロールから削除していなかった問題を修正（設定オプション・cronスケジュールの削除は既に実装済みだった） |
 | [1.9.0](https://github.com/AtsushiA/NExT-Staatic-Actions/releases/tag/1.9.0) | セキュリティ監査で発見した不具合を修正：Webhook送信を `wp_safe_remote_request()` に変更し内部・プライベートホストへの送信を拒否（SSRF対策。社内の受信先は `http_request_host_is_external` フィルターで許可）／ログとテスト送信結果にWebhook URLのパス・クエリ（シークレット）を出力しないよう修正／編集者がスケジュール公開を保存するたびにWebhook本文・ヘッダー・メール本文のバックスラッシュが消えていた問題を修正 |
+| [1.9.1](https://github.com/AtsushiA/NExT-Staatic-Actions/releases/tag/1.9.1) | CI: WordPress 最新版を API で取得してテストするよう変更 |
 
 
 ## 将来的な拡張（未着手）
