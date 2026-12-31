@@ -70,7 +70,10 @@ final class WebhookAction {
 			$headers['Content-Type'] = 'application/json';
 		}
 
-		$response = wp_remote_request(
+		// wp_safe_remote_request() rejects loopback, private, and other
+		// non-public hosts (and redirects to them), so the webhook URL
+		// setting cannot be used to reach internal services.
+		$response = wp_safe_remote_request(
 			$url,
 			array(
 				'method'  => $settings['webhook_method'],
@@ -91,13 +94,30 @@ final class WebhookAction {
 		}
 
 		$statusCode = wp_remote_retrieve_response_code( $response );
-		$message    = sprintf( 'Webhook request sent to %s (status %d)', $url, $statusCode );
+		$message    = sprintf( 'Webhook request sent to %s (status %d)', $this->redactUrl( $url ), $statusCode );
 		$this->logger->log( $message );
 
 		return array(
 			'success' => $statusCode >= 200 && $statusCode < 300,
 			'message' => $message,
 		);
+	}
+
+	/**
+	 * Reduces a URL to scheme://host[:port] for logs and messages.
+	 * Incoming-webhook URLs (Slack, Discord, ...) carry their secret token
+	 * in the path or query, which must not reach the PHP error log.
+	 */
+	private function redactUrl( string $url ): string {
+		$parts = wp_parse_url( $url );
+		if ( ! is_array( $parts ) || empty( $parts['host'] ) ) {
+			return '[invalid URL]';
+		}
+
+		$scheme = isset( $parts['scheme'] ) ? $parts['scheme'] . '://' : '';
+		$port   = isset( $parts['port'] ) ? ':' . $parts['port'] : '';
+
+		return $scheme . $parts['host'] . $port;
 	}
 
 	private function parseHeaders( string $raw, array $context ): array {

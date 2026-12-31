@@ -257,4 +257,59 @@ final class SettingsTest extends WP_UnitTestCase {
 		$result = $this->settings->sanitize( array() );
 		self::assertFalse( $result['schedule_editor_access_enabled'] );
 	}
+
+	public function test_sanitize_keeps_backslashes_in_multiline_templates(): void {
+		$result = $this->settings->sanitize(
+			array(
+				'webhook_body' => '{"text":"line1\\nline2 \\"quoted\\""}',
+			)
+		);
+
+		self::assertSame( '{"text":"line1\\nline2 \\"quoted\\""}', $result['webhook_body'] );
+	}
+
+	public function test_save_schedule_only_writes_admin_only_fields_back_unchanged(): void {
+		// Mirrors register_setting(), whose sanitize callback runs inside update_option().
+		add_filter( 'sanitize_option_' . Settings::OPTION_NAME, array( $this->settings, 'sanitize' ) );
+
+		$stored = array_merge(
+			Settings::defaults(),
+			array(
+				'email_body'                     => 'Path: C:\\temp\\log',
+				'webhook_headers'                => 'X-Pattern: a\\.b',
+				'webhook_body'                   => '{"text":"line1\\nline2"}',
+				'schedule_editor_access_enabled' => true,
+			)
+		);
+		update_option( Settings::OPTION_NAME, $stored );
+		self::assertSame( $stored, get_option( Settings::OPTION_NAME ) );
+
+		$this->settings->saveScheduleOnly(
+			array(
+				'schedule_enabled' => '1',
+				'schedule_mode'    => 'daily',
+				'schedule_time'    => '14:30',
+			)
+		);
+		$this->settings->saveScheduleOnly(
+			array(
+				'schedule_enabled' => '1',
+				'schedule_mode'    => 'daily',
+				'schedule_time'    => '15:00',
+			)
+		);
+
+		$saved = get_option( Settings::OPTION_NAME );
+		self::assertSame( $stored['email_body'], $saved['email_body'] );
+		self::assertSame( $stored['webhook_headers'], $saved['webhook_headers'] );
+		self::assertSame( $stored['webhook_body'], $saved['webhook_body'] );
+		self::assertTrue( $saved['schedule_editor_access_enabled'] );
+		self::assertSame( '15:00', $saved['schedule_time'] );
+
+		// The pass-through ends with the save: a later normal save is sanitized again.
+		update_option( Settings::OPTION_NAME, array( 'webhook_url' => 'javascript:alert(1)' ) );
+		self::assertSame( '', get_option( Settings::OPTION_NAME )['webhook_url'] );
+
+		remove_filter( 'sanitize_option_' . Settings::OPTION_NAME, array( $this->settings, 'sanitize' ) );
+	}
 }
