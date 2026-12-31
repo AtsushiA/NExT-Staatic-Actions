@@ -165,4 +165,56 @@ final class WebhookActionTest extends WP_UnitTestCase {
 		self::assertSame( 'test', $decoded['status'] );
 		self::assertSame( 'application/json', $this->requests[0]['args']['headers']['Content-Type'] );
 	}
+
+	public function test_send_uses_the_safe_http_api_that_rejects_internal_hosts(): void {
+		$this->interceptWith(
+			array(
+				'response' => array(
+					'code'    => 200,
+					'message' => 'OK',
+				),
+				'body'     => '',
+			)
+		);
+		update_option(
+			Settings::OPTION_NAME,
+			array_merge(
+				Settings::defaults(),
+				array(
+					'webhook_url' => 'https://example.com/hook',
+				)
+			)
+		);
+
+		$this->action->sendTest();
+
+		self::assertTrue( $this->requests[0]['args']['reject_unsafe_urls'] );
+	}
+
+	public function test_send_result_message_does_not_contain_the_secret_url_path(): void {
+		$this->interceptWith(
+			array(
+				'response' => array(
+					'code'    => 200,
+					'message' => 'OK',
+				),
+				'body'     => '',
+			)
+		);
+		update_option(
+			Settings::OPTION_NAME,
+			array_merge(
+				Settings::defaults(),
+				array(
+					'webhook_url' => 'https://hooks.example.com/services/T000/B000/secret-token?key=secret-query',
+				)
+			)
+		);
+
+		$result = $this->action->sendTest();
+
+		self::assertStringContainsString( 'https://hooks.example.com', $result['message'] );
+		self::assertStringNotContainsString( 'secret-token', $result['message'] );
+		self::assertStringNotContainsString( 'secret-query', $result['message'] );
+	}
 }

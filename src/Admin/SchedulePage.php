@@ -129,10 +129,9 @@ final class SchedulePage {
 			wp_die( esc_html__( 'このページにアクセスする権限がありません。', 'next-staatic-actions' ), 403 );
 		}
 
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- each field is sanitized individually by Settings::sanitizeScheduleOnly() below.
-		$posted = $_POST[ Settings::OPTION_NAME ] ?? array();
-		$merged = $this->settings->sanitizeScheduleOnly( $posted );
-		update_option( Settings::OPTION_NAME, $merged );
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each field is sanitized individually by Settings::saveScheduleOnly() below.
+		$posted = wp_unslash( $_POST[ Settings::OPTION_NAME ] ?? array() );
+		$this->settings->saveScheduleOnly( $posted );
 
 		wp_safe_redirect(
 			add_query_arg(

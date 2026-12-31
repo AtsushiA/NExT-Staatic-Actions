@@ -8,6 +8,13 @@ final class Settings {
 
 	public const OPTION_NAME = NEXT_STAATIC_ACTIONS_SETTINGS_OPTION;
 
+	/**
+	 * Set only while saveScheduleOnly() writes an already-sanitized array,
+	 * so the register_setting() sanitize callback passes it through
+	 * unchanged instead of re-sanitizing the stored admin-only fields.
+	 */
+	private static bool $writingSanitized = false;
+
 	public static function defaults(): array {
 		return array(
 			'email_enabled_success'          => false,
@@ -53,6 +60,10 @@ final class Settings {
 	 *                      it is only an array when the settings form submitted normally.
 	 */
 	public function sanitize( $input ): array {
+		if ( self::$writingSanitized && is_array( $input ) ) {
+			return $input;
+		}
+
 		$input    = is_array( $input ) ? $input : array();
 		$defaults = self::defaults();
 		$out      = array();
@@ -102,6 +113,26 @@ final class Settings {
 		$input = is_array( $input ) ? $input : array();
 
 		return array_merge( $this->get(), $this->sanitizeScheduleFields( $input, self::defaults() ) );
+	}
+
+	/**
+	 * Saves the schedule fields from $input and writes every other
+	 * (admin-only) field back byte-for-byte as stored. update_option()
+	 * would otherwise run sanitize() on the whole merged array again,
+	 * re-processing values that were already sanitized when an
+	 * administrator saved them.
+	 *
+	 * @param mixed $input Unslashed schedule form input.
+	 */
+	public function saveScheduleOnly( $input ): bool {
+		$merged = $this->sanitizeScheduleOnly( $input );
+
+		self::$writingSanitized = true;
+		try {
+			return update_option( self::OPTION_NAME, $merged );
+		} finally {
+			self::$writingSanitized = false;
+		}
 	}
 
 	private function sanitizeScheduleFields( array $input, array $defaults ): array {
@@ -168,7 +199,13 @@ final class Settings {
 		return implode( ', ', $valid );
 	}
 
+	/**
+	 * $raw must already be unslashed: wp-admin/options.php unslashes the
+	 * posted value before update_option(), and stored values are never
+	 * slashed. Unslashing here again would strip one level of backslashes
+	 * every time the value passes through.
+	 */
 	private function sanitizeMultiline( string $raw ): string {
-		return implode( "\n", array_map( 'sanitize_text_field', explode( "\n", (string) wp_unslash( $raw ) ) ) );
+		return implode( "\n", array_map( 'sanitize_text_field', explode( "\n", $raw ) ) );
 	}
 }

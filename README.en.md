@@ -37,6 +37,10 @@ The email and webhook sections each have a "Send test with saved settings" butto
 delivery and see a success/failure status immediately, without waiting for an actual Staatic publish
 (this works regardless of whether the enable toggles are on).
 
+Webhook URLs are validated by WordPress's `wp_safe_remote_request()`: requests to loopback, private-IP,
+and other non-public hosts, or to non-standard ports, are refused. To use a receiver on an internal network,
+allow that host explicitly with the `http_request_host_is_external` filter.
+
 The Cloudflare section has two buttons you can use right after saving a Zone ID / API token:
 
 - **Verify connection** — calls the Cloudflare API to confirm the Zone ID and token are valid, without purging anything
