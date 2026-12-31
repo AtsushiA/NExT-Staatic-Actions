@@ -37,9 +37,24 @@ The email and webhook sections each have a "Send test with saved settings" butto
 delivery and see a success/failure status immediately, without waiting for an actual Staatic publish
 (this works regardless of whether the enable toggles are on).
 
-Webhook URLs are validated by WordPress's `wp_safe_remote_request()`: requests to loopback, private-IP,
-and other non-public hosts, or to non-standard ports, are refused. To use a receiver on an internal network,
-allow that host explicitly with the `http_request_host_is_external` filter.
+> [!WARNING]
+> **Webhook destinations are restricted (since 1.9.0).** Webhooks are sent with WordPress's
+> `wp_safe_remote_request()`, so requests to the following destinations are refused:
+>
+> - `localhost` / loopback addresses (such as `127.0.0.1`)
+> - Private IPs (`10.x`, `172.16-31.x`, `192.168.x`) and other non-public hosts
+> - Non-standard ports (anything other than 80 / 443 / 8080)
+>
+> If your receiver is on an internal network, allow its host explicitly with the
+> `http_request_host_is_external` filter:
+>
+> ```php
+> add_filter( 'http_request_host_is_external', function ( $external, $host ) {
+> 	return $external || 'hooks.internal.example' === $host;
+> }, 10, 2 );
+> ```
+>
+> To use a non-standard port, add it with the `http_allowed_safe_ports` filter.
 
 The Cloudflare section has two buttons you can use right after saving a Zone ID / API token:
 
